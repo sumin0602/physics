@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>물체의 운동 — AI 피드백 수업</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#0b1a38;--navy-mid:#1b3066;--blue:#2560e8;--blue-light:#5b8fff;
+  --sky:#e8f1ff;--sky2:#d0e3ff;--accent:#ff6b35;--accent-light:#fff0ea;
+  --green:#1aab6d;--green-light:#e3faf0;--yellow:#d48a00;--yellow-light:#fff8eb;
+  --red:#e03232;--red-light:#ffeaea;--purple:#6c3fc5;--purple-light:#f0ebff;
+  --gray1:#f4f6fb;--gray2:#e8ecf5;--gray3:#c5cde0;--gray4:#8a97b8;--gray5:#4a5370;
+  --text:#0d1525;--text2:#3a4460;--radius:14px;--radius-sm:8px;
+  --shadow:0 2px 16px rgba(11,26,56,.09);
+}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--gray1);color:var(--text);font-size:15px;line-height:1.7}
+
+/* ── HERO ── */
+.hero{background:var(--navy);padding:56px 24px 68px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-80px;left:50%;transform:translateX(-50%);width:600px;height:600px;border-radius:50%;background:radial-gradient(circle,rgba(37,96,232,.3) 0%,transparent 70%);pointer-events:none}
+.hero-badge{display:inline-block;background:rgba(255,255,255,.12);color:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.2);border-radius:50px;padding:5px 16px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:18px}
+.hero h1{font-family:'DM Serif Display',serif;font-size:clamp(1.9rem,5vw,3rem);color:#fff;line-height:1.2;margin-bottom:10px}
+.hero h1 span{color:var(--blue-light)}
+.hero-sub{color:rgba(255,255,255,.6);font-size:14px;max-width:460px;margin:0 auto 28px;font-weight:300}
+.hero-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.chip{background:rgba(255,255,255,.1);color:rgba(255,255,255,.8);border:1px solid rgba(255,255,255,.15);border-radius:50px;padding:5px 13px;font-size:12px}
+
+/* ── PADLET SHARE BAR ── */
+.share-bar{background:#fff;border-bottom:1px solid var(--gray2);padding:12px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;position:sticky;top:0;z-index:100;box-shadow:0 2px 8px rgba(11,26,56,.07)}
+.share-bar-left{display:flex;align-items:center;gap:10px}
+.padlet-badge{background:var(--purple-light);color:var(--purple);border:1px solid #d4c4f8;border-radius:50px;padding:4px 12px;font-size:12px;font-weight:700}
+.share-bar-title{font-size:13px;color:var(--text2);font-weight:500}
+.share-bar-right{display:flex;gap:8px;flex-wrap:wrap}
+.btn-pdf{background:var(--navy);color:#fff;border:none;border-radius:var(--radius-sm);padding:9px 18px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .2s;text-decoration:none}
+.btn-pdf:hover{background:var(--navy-mid)}
+.btn-padlet{background:var(--purple);color:#fff;border:none;border-radius:var(--radius-sm);padding:9px 18px;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .2s;text-decoration:none}
+.btn-padlet:hover{background:#5530a8}
+
+/* ── LAYOUT ── */
+.page{max-width:860px;margin:0 auto;padding:0 20px 80px}
+.sec-header{display:flex;align-items:center;gap:10px;margin:48px 0 18px}
+.sec-icon{width:34px;height:34px;border-radius:10px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.sec-title{font-size:19px;font-weight:700;color:var(--navy)}
+.sec-sub{font-size:13px;color:var(--gray4);margin-left:4px;font-weight:400}
+.card{background:#fff;border:1px solid var(--gray2);border-radius:var(--radius);padding:24px 28px;box-shadow:var(--shadow)}
+
+/* ── TABS ── */
+.sit-tabs{display:flex;gap:8px;margin-bottom:20px}
+.sit-tab{flex:1;padding:12px 8px;border:2px solid var(--gray2);border-radius:var(--radius-sm);background:#fff;cursor:pointer;font-family:inherit;font-size:14px;font-weight:500;color:var(--gray5);transition:all .2s;text-align:center}
+.sit-tab.active{border-color:var(--blue);background:var(--sky);color:var(--blue)}
+.sit-panel{display:none}
+.sit-panel.active{display:block;animation:fadeUp .3s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── ILLUSTRATION ── */
+.illus-wrap{background:var(--gray1);border:1px solid var(--gray2);border-radius:var(--radius-sm);padding:20px;margin-bottom:20px;text-align:center}
+.illus-caption{font-size:12px;color:var(--gray4);margin-top:10px;text-align:center}
+
+/* ── QUESTION BOX ── */
+.sit-question{background:var(--navy);border-radius:var(--radius-sm);padding:20px 22px;color:#fff;margin-bottom:18px}
+.sit-question p{font-size:15px;color:rgba(255,255,255,.9);line-height:1.7}
+.sit-question strong{color:var(--blue-light)}
+.group-note{background:var(--yellow-light);border:1px solid #ffe0a0;border-radius:var(--radius-sm);padding:12px 16px;font-size:13px;color:#5c3d00;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+
+/* ── CHOICES ── */
+.choice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.choice-btn{border:2px solid var(--gray2);border-radius:var(--radius-sm);padding:14px 8px;background:#fff;cursor:pointer;text-align:center;transition:all .2s;font-family:inherit;font-size:13px;font-weight:500;color:var(--text2)}
+.choice-btn:hover{border-color:var(--blue);background:var(--sky);color:var(--blue)}
+.choice-btn.selected{border-color:var(--blue);background:var(--sky);color:var(--blue)}
+.choice-icon{font-size:22px;margin-bottom:6px}
+.label-sm{font-size:12px;font-weight:700;color:var(--gray4);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.reason-box{width:100%;border:1px solid var(--gray2);border-radius:var(--radius-sm);padding:12px 14px;font-family:inherit;font-size:14px;color:var(--text);resize:vertical;min-height:80px;outline:none;transition:border-color .2s;background:var(--gray1)}
+.reason-box:focus{border-color:var(--blue);background:#fff}
+
+/* ── BUTTONS ── */
+.btn-primary{background:var(--blue);color:#fff;border:none;border-radius:var(--radius-sm);padding:12px 24px;font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;transition:background .2s,transform .15s;display:block;width:100%;margin-top:12px}
+.btn-primary:hover{background:var(--navy-mid)}
+.btn-primary:active{transform:scale(.98)}
+.btn-primary:disabled{background:var(--gray3);cursor:not-allowed}
+
+/* ── AI PANEL ── */
+.ai-panel{display:none;margin-top:18px;border:1.5px solid var(--sky2);border-radius:var(--radius);padding:22px 24px;background:#fff}
+.ai-panel.visible{display:block;animation:fadeUp .4s ease}
+.ai-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--gray2)}
+.ai-avatar{width:36px;height:36px;border-radius:50%;background:var(--navy);display:flex;align-items:center;justify-content:center;font-size:16px;color:#fff;flex-shrink:0}
+.ai-name{font-weight:700;font-size:14px;color:var(--navy)}
+.ai-role{font-size:12px;color:var(--gray4)}
+.spinner{display:inline-block;width:22px;height:22px;border:3px solid var(--gray2);border-top-color:var(--blue);border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle;margin-right:8px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-sec{margin-bottom:16px}
+.tag-good{display:inline-block;background:var(--green-light);color:#0a5c39;font-size:12px;font-weight:700;padding:3px 10px;border-radius:50px;margin-right:5px;margin-bottom:5px}
+.tag-fix{display:inline-block;background:var(--accent-light);color:#b34000;font-size:12px;font-weight:700;padding:3px 10px;border-radius:50px;margin-right:5px;margin-bottom:5px}
+.tag-type{display:inline-block;background:var(--yellow-light);color:#6b3d00;font-size:12px;font-weight:700;padding:3px 10px;border-radius:50px;margin-right:5px;margin-bottom:5px}
+.hint-item{background:var(--sky);border-left:3px solid var(--blue);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:9px 13px;font-size:14px;color:var(--navy-mid);margin-bottom:7px}
+.q-item{background:var(--yellow-light);border-left:3px solid #d48a00;border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:9px 13px;font-size:14px;color:#4a2c00;margin-bottom:7px}
+.sent-tmpl{background:var(--navy);color:rgba(255,255,255,.9);border-radius:var(--radius-sm);padding:13px 16px;font-size:14px;line-height:1.8}
+.ai-body-text{font-size:14px;color:var(--text2);margin-top:6px;line-height:1.65}
+
+/* ── VIDEO ── */
+.video-link-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px}
+.video-link-btn{background:#fff;border:1px solid var(--gray2);border-radius:var(--radius-sm);padding:10px 16px;font-family:inherit;font-size:13px;font-weight:500;color:var(--blue);cursor:pointer;display:flex;align-items:center;gap:6px;text-decoration:none;transition:background .2s}
+.video-link-btn:hover{background:var(--sky)}
+
+/* ── TABLE ── */
+.analysis-table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:12px}
+.analysis-table th{background:var(--navy);color:#fff;font-weight:500;padding:10px 14px;font-size:13px}
+.analysis-table td{border:1px solid var(--gray2);padding:10px 14px;vertical-align:top}
+.analysis-table tr:nth-child(even) td{background:var(--gray1)}
+.analysis-table input[type=text]{border:none;background:transparent;width:100%;font-family:inherit;font-size:14px;color:var(--text);outline:none}
+.obs-note{width:100%;border:1px solid var(--gray2);border-radius:var(--radius-sm);padding:11px 14px;font-family:inherit;font-size:14px;color:var(--text);resize:vertical;min-height:70px;outline:none;background:var(--gray1);transition:border-color .2s}
+.obs-note:focus{border-color:var(--blue);background:#fff}
+
+/* ── QUIZ ── */
+.quiz-card{background:#fff;border:1px solid var(--gray2);border-radius:var(--radius);padding:22px 26px;margin-bottom:14px;box-shadow:var(--shadow)}
+.quiz-num{font-size:11px;font-weight:700;color:var(--gray4);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+.quiz-q{font-size:15px;font-weight:500;color:var(--text);margin-bottom:16px;line-height:1.65}
+.quiz-choices{display:grid;gap:7px}
+.quiz-choice{border:1.5px solid var(--gray2);border-radius:var(--radius-sm);padding:11px 15px;cursor:pointer;font-family:inherit;font-size:14px;text-align:left;background:#fff;color:var(--text2);transition:all .18s;display:flex;align-items:center;gap:8px}
+.quiz-choice:hover{border-color:var(--blue);background:var(--sky)}
+.quiz-choice.correct{border-color:var(--green);background:var(--green-light);color:#0a5c39;font-weight:500}
+.quiz-choice.wrong{border-color:var(--red);background:var(--red-light);color:var(--red)}
+.quiz-choice .qi{font-weight:700;min-width:18px}
+.quiz-result{display:none;margin-top:10px;padding:11px 14px;border-radius:var(--radius-sm);font-size:14px;line-height:1.6}
+.quiz-result.show{display:block;animation:fadeUp .3s ease}
+.quiz-result.correct{background:var(--green-light);color:#0a5c39;border-left:3px solid var(--green);border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.quiz-result.wrong{background:var(--red-light);color:var(--red);border-left:3px solid var(--red);border-radius:0 var(--radius-sm) var(--radius-sm) 0}
+.divider{border:none;border-top:1px solid var(--gray2);margin:28px 0}
+
+/* ── PADLET SUCCESS TOAST ── */
+.toast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--navy);color:#fff;padding:14px 24px;border-radius:50px;font-size:14px;font-weight:500;box-shadow:0 8px 32px rgba(11,26,56,.25);transition:transform .35s ease,opacity .35s;opacity:0;z-index:999;white-space:nowrap}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+
+/* ── STUDENT NAME INPUT ── */
+.name-row{display:flex;align-items:center;gap:10px;margin-bottom:0}
+.name-input{border:1.5px solid var(--gray2);border-radius:var(--radius-sm);padding:9px 14px;font-family:inherit;font-size:14px;color:var(--text);outline:none;background:#fff;width:200px;transition:border-color .2s}
+.name-input:focus{border-color:var(--blue)}
+
+/* ── PDF PREVIEW MODAL ── */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(11,26,56,.55);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex;animation:fadeUp .25s ease}
+.modal{background:#fff;border-radius:var(--radius);padding:32px 32px 28px;max-width:520px;width:90%;box-shadow:0 16px 64px rgba(11,26,56,.22)}
+.modal h2{font-size:18px;font-weight:700;color:var(--navy);margin-bottom:8px}
+.modal p{font-size:14px;color:var(--text2);line-height:1.7;margin-bottom:20px}
+.modal-steps{display:grid;gap:10px;margin-bottom:24px}
+.modal-step{display:flex;align-items:flex-start;gap:12px;font-size:14px;color:var(--text2)}
+.modal-step-num{width:24px;height:24px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0;margin-top:1px}
+.modal-actions{display:flex;gap:10px;justify-content:flex-end}
+.btn-modal-cancel{background:var(--gray1);border:1px solid var(--gray2);border-radius:var(--radius-sm);padding:10px 20px;font-family:inherit;font-size:14px;cursor:pointer;color:var(--text2)}
+.btn-modal-cancel:hover{background:var(--gray2)}
+.btn-modal-print{background:var(--navy);color:#fff;border:none;border-radius:var(--radius-sm);padding:10px 22px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s}
+.btn-modal-print:hover{background:var(--navy-mid)}
+.btn-modal-padlet{background:var(--purple);color:#fff;border:none;border-radius:var(--radius-sm);padding:10px 22px;font-family:inherit;font-size:14px;font-weight:700;cursor:pointer;transition:background .2s}
+.btn-modal-padlet:hover{background:#5530a8}
+
+/* ── PRINT STYLES ── */
+@media print{
+  .share-bar,.sit-tabs,.video-link-row,.btn-primary,.btn-pdf,.btn-padlet,
+  .modal-overlay,.toast,button:not(.quiz-choice){display:none!important}
+  .sit-panel{display:block!important}
+  body{background:#fff;font-size:13px}
+  .hero{padding:28px 16px 32px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .page{padding:0 12px 20px;max-width:100%}
+  .sec-header{margin:24px 0 12px}
+  .card{box-shadow:none;border:1px solid #ddd;padding:16px}
+  .quiz-card{box-shadow:none;border:1px solid #ddd;padding:16px}
+  .print-ai-box{border:1px solid #ddd;border-radius:8px;padding:14px;margin-top:12px;background:#f9faff}
+  .print-ai-box-title{font-size:11px;font-weight:700;color:#8a97b8;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+}
+
+@media(max-width:600px){
+  .choice-grid{grid-template-columns:1fr}
+  .sit-tabs{flex-direction:column}
+  .card{padding:16px 14px}
+  .hero h1{font-size:1.7rem}
+  .share-bar{padding:10px 16px}
+  .share-bar-title{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">AI 피드백 수업 · 통합과학 1학년</div>
+  <h1>물체의 운동과<br><span>중력</span></h1>
+  <p class="hero-sub">오개념을 스스로 발견하고, AI 피드백과 실험 영상으로 개념을 바로잡아요.</p>
+  <div class="hero-chips">
+    <span class="chip">🤝 조별 토의</span>
+    <span class="chip">🤖 AI 개별 피드백</span>
+    <span class="chip">🎬 영상 실험 분석</span>
+    <span class="chip">✅ 형성평가</span>
+  </div>
+</div>
+
+<!-- STICKY SHARE BAR -->
+<div class="share-bar">
+  <div class="share-bar-left">
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="padlet-badge">📌 패들렛 공유</span>
+      <span class="share-bar-title">학습 기록을 PDF로 저장하고 패들렛에 올려요</span>
+    </div>
+    <div class="name-row">
+      <input class="name-input" id="student-name" placeholder="이름 입력 (예: 홍길동)" maxlength="10">
+    </div>
+  </div>
+  <div class="share-bar-right">
+    <button class="btn-pdf" onclick="openPdfModal()">
+      📄 PDF 저장
+    </button>
+    <a class="btn-padlet" href="https://padlet.com/isumin224/2-3nalubo2izk87c0c" target="_blank" onclick="showToast('패들렛으로 이동합니다!')">
+      📌 패들렛에 올리기
+    </a>
+  </div>
+</div>
+
+<!-- PDF MODAL -->
+<div class="modal-overlay" id="pdf-modal">
+  <div class="modal">
+    <h2>📄 학습 기록 PDF 저장 & 패들렛 공유</h2>
+    <p>아래 순서대로 진행하면 나의 학습 기록을 PDF로 저장하고 패들렛에 공유할 수 있어요.</p>
+    <div class="modal-steps">
+      <div class="modal-step">
+        <div class="modal-step-num">1</div>
+        <div><strong>PDF 저장</strong> — 아래 '인쇄/PDF 저장' 버튼을 누르면 브라우저 인쇄 창이 열립니다. 대상을 <strong>'PDF로 저장'</strong>으로 선택하세요.</div>
+      </div>
+      <div class="modal-step">
+        <div class="modal-step-num">2</div>
+        <div><strong>파일 확인</strong> — 저장된 PDF 파일 이름은 <span id="pdf-filename" style="color:var(--blue);font-weight:600"></span>으로 자동 설정됩니다.</div>
+      </div>
+      <div class="modal-step">
+        <div class="modal-step-num">3</div>
+        <div><strong>패들렛 업로드</strong> — '패들렛 바로가기' 버튼을 누르고 + 버튼으로 저장한 PDF를 업로드하세요.</div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-modal-cancel" onclick="closePdfModal()">닫기</button>
+      <button class="btn-modal-print" onclick="doPrint()">🖨️ 인쇄 / PDF 저장</button>
+      <a class="btn-modal-padlet" href="https://padlet.com/isumin224/2-3nalubo2izk87c0c" target="_blank" onclick="closePdfModal();showToast('패들렛으로 이동합니다!')">📌 패들렛 바로가기</a>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<div class="page">
+
+  <!-- ══ 활동 1 ══ -->
+  <div class="sec-header">
+    <div class="sec-icon">💭</div>
+    <div class="sec-title">활동 1<span class="sec-sub"> — 오개념 진단</span></div>
+  </div>
+
+  <div class="card">
+    <div class="sit-tabs">
+      <button class="sit-tab active" onclick="showSit(1)">상황 1 · 쇠공과 깃털</button>
+      <button class="sit-tab" onclick="showSit(2)">상황 2 · 수평으로 던진 공</button>
+    </div>
+
+    <!-- 상황 1 -->
+    <div class="sit-panel active" id="sit1">
+      <div class="illus-wrap">
+        <svg width="340" height="200" viewBox="0 0 340 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="185" width="300" height="4" rx="2" fill="#c5cde0"/>
+          <text x="90" y="22" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-size="12" fill="#8a97b8">쇠공 (무거움)</text>
+          <circle cx="90" cy="42" r="14" fill="#4a5370"/>
+          <line x1="90" y1="56" x2="90" y2="80" stroke="#8a97b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <circle cx="90" cy="94" r="12" fill="#6b7a99" opacity=".5"/>
+          <line x1="90" y1="106" x2="90" y2="126" stroke="#8a97b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <circle cx="90" cy="140" r="10" fill="#6b7a99" opacity=".25"/>
+          <text x="250" y="22" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-size="12" fill="#8a97b8">깃털 (가벼움)</text>
+          <g transform="translate(240,36)">
+            <ellipse cx="10" cy="6" rx="10" ry="6" fill="#d0e3ff" stroke="#5b8fff" stroke-width="1"/>
+            <line x1="10" y1="6" x2="10" y2="18" stroke="#5b8fff" stroke-width="1.2"/>
+          </g>
+          <line x1="250" y1="56" x2="250" y2="80" stroke="#8a97b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <g transform="translate(240,82)">
+            <ellipse cx="10" cy="6" rx="9" ry="5" fill="#d0e3ff" stroke="#5b8fff" stroke-width="1" opacity=".55"/>
+            <line x1="10" y1="6" x2="10" y2="16" stroke="#5b8fff" stroke-width="1.2" opacity=".55"/>
+          </g>
+          <line x1="250" y1="106" x2="250" y2="126" stroke="#8a97b8" stroke-width="1.5" stroke-dasharray="4 3"/>
+          <g transform="translate(240,128)">
+            <ellipse cx="10" cy="6" rx="8" ry="4" fill="#d0e3ff" stroke="#5b8fff" stroke-width="1" opacity=".28"/>
+            <line x1="10" y1="6" x2="10" y2="14" stroke="#5b8fff" stroke-width="1.2" opacity=".28"/>
+          </g>
+          <line x1="60" y1="42" x2="120" y2="42" stroke="#e8ecf5" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="220" y1="42" x2="280" y2="42" stroke="#e8ecf5" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="170" y="46" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-size="11" fill="#8a97b8">← 같은 높이 →</text>
+          <text x="105" y="70" font-family="Noto Sans KR,sans-serif" font-size="11" fill="#e03232">↓ 중력</text>
+          <text x="265" y="70" font-family="Noto Sans KR,sans-serif" font-size="11" fill="#e03232">↓ 중력</text>
+        </svg>
+        <div class="illus-caption">공기 저항이 없는 진공 상태에서 같은 높이에서 동시에 낙하</div>
+      </div>
+      <div class="sit-question">
+        <p><strong>상황 ①</strong> — 같은 높이에서 무거운 쇠공과 가벼운 깃털을 동시에 떨어뜨렸다.<br>
+        공기 저항을 무시할 때, 어느 물체가 먼저 바닥에 닿을까?</p>
+      </div>
+      <div class="group-note">🤝 조별로 먼저 토의한 뒤, 조의 결론을 아래에 선택하세요.</div>
+      <div class="label-sm">우리 조의 예측</div>
+      <div class="choice-grid">
+        <button class="choice-btn" onclick="sel(this,'s1','heavy')"><div class="choice-icon">⚫</div>쇠공이 먼저</button>
+        <button class="choice-btn" onclick="sel(this,'s1','feather')"><div class="choice-icon">🪶</div>깃털이 먼저</button>
+        <button class="choice-btn" onclick="sel(this,'s1','same')"><div class="choice-icon">⚖️</div>동시에 도착</button>
+      </div>
+      <div class="label-sm" style="margin-top:14px">우리 조가 그렇게 생각한 이유</div>
+      <textarea class="reason-box" id="reason-s1" placeholder="조별 토의에서 나온 이유를 적어보세요…"></textarea>
+    </div>
+
+    <!-- 상황 2 -->
+    <div class="sit-panel" id="sit2">
+      <div class="illus-wrap">
+        <svg width="340" height="210" viewBox="0 0 340 210" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="195" width="300" height="4" rx="2" fill="#c5cde0"/>
+          <rect x="20" y="60" width="50" height="135" fill="#e8ecf5" stroke="#c5cde0" stroke-width="1"/>
+          <text x="45" y="52" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-size="11" fill="#8a97b8">h</text>
+          <line x1="70" y1="60" x2="70" y2="195" stroke="#c5cde0" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="55" y="46" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-size="11" fill="#4a5370">공 A</text>
+          <circle cx="55" cy="60" r="10" fill="#4a5370"/>
+          <circle cx="55" cy="95" r="9" fill="#4a5370" opacity=".45"/>
+          <circle cx="55" cy="130" r="8" fill="#4a5370" opacity=".2"/>
+          <text x="38" y="78" font-family="Noto Sans KR,sans-serif" font-size="11" fill="#e03232">↓</text>
+          <text x="105" y="46" text-anchor="middle" font-family="Noto Sans KR,sans-serif" font-size="11" fill="#185fa5">공 B</text>
+          <circle cx="90" cy="60" r="10" fill="#2560e8"/>
+          <circle cx="130" cy="76" r="7" fill="#2560e8" opacity=".6"/>
+          <circle cx="170" cy="100" r="7" fill="#2560e8" opacity=".45"/>
+          <circle cx="210" cy="132" r="7" fill="#2560e8" opacity=".3"/>
+          <circle cx="250" cy="172" r="7" fill="#2560e8" opacity=".18"/>
+          <line x1="90" y1="60" x2="90" y2="192" stroke="#c5cde0" stroke-width="1" stroke-dasharray="3 3"/>
+          <line x1="250" y1="172" x2="250" y2="192" stroke="#c5cde0" stroke-width="1" stroke-dasharray="3 3"/>
+          <text x="142" y="72" font-family="Noto Sans KR,sans-serif" font-size="11" fill="#185fa5">→ 수평</text>
+          <text x="172" y="118" font-family="Noto Sans KR,sans-serif" font-size="11" fill="#e03232">↓ 중력</text>
+        </svg>
+        <div class="illus-caption">공 A는 수직 낙하, 공 B는 같은 높이에서 수평 방향으로 던진 경우</div>
+      </div>
+      <div class="sit-question">
+        <p><strong>상황 ②</strong> — 같은 높이에서 공 A는 가만히 떨어뜨리고, 공 B는 수평 방향으로 던졌다.<br>
+        공기 저항을 무시할 때, 어느 공이 먼저 바닥에 닿을까?</p>
+      </div>
+      <div class="group-note">🤝 조별로 먼저 토의한 뒤, 조의 결론을 아래에 선택하세요.</div>
+      <div class="label-sm">우리 조의 예측</div>
+      <div class="choice-grid">
+        <button class="choice-btn" onclick="sel(this,'s2','A')"><div class="choice-icon">⚫</div>공 A가 먼저</button>
+        <button class="choice-btn" onclick="sel(this,'s2','B')"><div class="choice-icon">🔵</div>공 B가 먼저</button>
+        <button class="choice-btn" onclick="sel(this,'s2','same')"><div class="choice-icon">⚖️</div>동시에 도착</button>
+      </div>
+      <div class="label-sm" style="margin-top:14px">우리 조가 그렇게 생각한 이유</div>
+      <textarea class="reason-box" id="reason-s2" placeholder="조별 토의에서 나온 이유를 적어보세요…"></textarea>
+    </div>
+  </div>
+
+  <!-- ══ 활동 2 ══ -->
+  <div class="sec-header">
+    <div class="sec-icon">🤖</div>
+    <div class="sec-title">활동 2<span class="sec-sub"> — AI 개별 피드백</span></div>
+  </div>
+
+  <div class="card">
+    <p style="font-size:14px;color:var(--text2);margin-bottom:16px;line-height:1.7">
+      조별 토의가 끝났다면, 이제 <strong>내 개인 생각</strong>을 아래에 입력하고 AI 피드백을 받아보세요.<br>
+      AI는 정답을 바로 알려주지 않고, 스스로 수정할 수 있도록 질문과 힌트를 드립니다.
+    </p>
+    <div class="label-sm">상황 선택</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <button class="sit-tab" id="ai-tab1" style="flex:1" onclick="selectAiSit(1)">상황 1 · 쇠공과 깃털</button>
+      <button class="sit-tab active" id="ai-tab2" style="flex:1" onclick="selectAiSit(2)">상황 2 · 수평으로 던진 공</button>
+    </div>
+    <div class="label-sm">나의 예측과 이유</div>
+    <textarea class="reason-box" id="ai-my-answer" placeholder="내 생각과 그 이유를 구체적으로 써보세요…" style="min-height:90px;margin-bottom:12px"></textarea>
+    <button class="btn-primary" id="ai-btn" onclick="getAiFeedback()">🤖 AI 피드백 받기</button>
+
+    <div class="ai-panel" id="ai-panel">
+      <div class="ai-header">
+        <div class="ai-avatar">🤖</div>
+        <div>
+          <div class="ai-name">AI 과학 선생님</div>
+          <div class="ai-role">통합과학 1학년 · 물체의 운동 전문</div>
+        </div>
+      </div>
+      <div id="ai-content"></div>
+    </div>
+
+    <hr class="divider">
+    <div class="label-sm">AI 피드백을 받은 후 — 기록하기</div>
+    <div style="display:grid;gap:12px;margin-top:10px">
+      <div>
+        <div style="font-size:13px;color:var(--gray5);margin-bottom:6px">AI가 지적한 나의 오개념</div>
+        <textarea class="obs-note" id="record-misconception" placeholder="AI가 알려준 오개념 유형을 정리해보세요…"></textarea>
+      </div>
+      <div>
+        <div style="font-size:13px;color:var(--gray5);margin-bottom:6px">AI 피드백 후 수정한 나의 설명</div>
+        <textarea class="obs-note" id="record-revised" placeholder="올바른 과학 개념으로 다시 설명해보세요…" style="min-height:90px"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 활동 3 ══ -->
+  <div class="sec-header">
+    <div class="sec-icon">🎬</div>
+    <div class="sec-title">활동 3<span class="sec-sub"> — 탐구 활동 : 영상 실험 분석</span></div>
+  </div>
+
+  <div class="card">
+    <p style="font-size:14px;color:var(--text2);margin-bottom:16px;line-height:1.7">아래 영상을 시청하면서 두 공의 운동을 관찰하고, 분석 활동지를 작성하세요.</p>
+    <div class="video-link-row">
+      <a class="video-link-btn" href="https://www.youtube.com/results?search_query=%EB%8F%99%EC%8B%9C%EB%82%99%ED%95%98+%EC%88%98%ED%8F%89%EB%82%99%ED%95%98+%EC%8B%A4%ED%97%98" target="_blank">▶ 동시낙하 실험 영상</a>
+      <a class="video-link-btn" href="https://www.youtube.com/results?search_query=%EC%9E%90%EC%9C%A0%EB%82%99%ED%95%98+%EC%88%98%ED%8F%89%EC%8A%88%EC%96%91%EC%9A%B4%EB%8F%99" target="_blank">▶ 수평 투사 운동 분석</a>
+    </div>
+    <div class="label-sm" style="margin-bottom:12px">영상 관찰 후 분석 활동지</div>
+    <table class="analysis-table">
+      <thead>
+        <tr>
+          <th style="width:22%">분석 항목</th>
+          <th style="width:39%">공 A (자유 낙하)</th>
+          <th style="width:39%">공 B (수평으로 던짐)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td style="font-weight:500;color:var(--text2)">연직 방향<br>위치 변화</td><td><input type="text" id="tbl-a1" placeholder="관찰 내용…"></td><td><input type="text" id="tbl-b1" placeholder="관찰 내용…"></td></tr>
+        <tr><td style="font-weight:500;color:var(--text2)">연직 방향<br>속도 변화</td><td><input type="text" id="tbl-a2" placeholder="일정/증가?"></td><td><input type="text" id="tbl-b2" placeholder="일정/증가?"></td></tr>
+        <tr><td style="font-weight:500;color:var(--text2)">수평 방향<br>운동</td><td><input type="text" id="tbl-a3" placeholder="해당 없음/정지"></td><td><input type="text" id="tbl-b3" placeholder="어떻게?"></td></tr>
+        <tr><td style="font-weight:500;color:var(--text2)">바닥 도달<br>시각</td><td><input type="text" id="tbl-a4" placeholder="t = 약 ___ 초"></td><td><input type="text" id="tbl-b4" placeholder="t = 약 ___ 초"></td></tr>
+        <tr><td style="font-weight:500;color:var(--text2)">작용하는<br>힘</td><td><input type="text" id="tbl-a5" placeholder="어떤 힘?"></td><td><input type="text" id="tbl-b5" placeholder="어떤 힘?"></td></tr>
+      </tbody>
+    </table>
+    <div style="margin-top:18px">
+      <div style="font-size:13px;color:var(--gray5);margin-bottom:8px">📝 영상을 보고 알게 된 점</div>
+      <textarea class="obs-note" id="obs-free" style="min-height:90px" placeholder="두 공의 공통점과 차이점, 새롭게 발견한 사실 등을 써보세요…"></textarea>
+    </div>
+    <div style="margin-top:14px">
+      <div style="font-size:13px;color:var(--gray5);margin-bottom:8px">🔑 핵심 문장 완성하기</div>
+      <div style="background:var(--navy);border-radius:var(--radius-sm);padding:16px 20px;color:rgba(255,255,255,.9);font-size:14px;line-height:2">
+        두 물체의 연직 방향 운동은 모두 <span style="color:var(--blue-light);font-weight:700">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> 의 영향을 받으므로,<br>
+        같은 높이에서 동시에 출발한 두 공은 바닥에 <span style="color:var(--blue-light);font-weight:700">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span> 도착한다.
+        <div style="margin-top:10px">
+          <input type="text" id="key-sentence" placeholder="빈칸 채우기 (예: 중력 / 동시에)" style="background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:7px 12px;color:#fff;font-family:inherit;font-size:14px;outline:none;width:100%">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 활동 5 형성평가 ══ -->
+  <div class="sec-header">
+    <div class="sec-icon">✅</div>
+    <div class="sec-title">활동 5<span class="sec-sub"> — 정리평가</span></div>
+  </div>
+
+  <div class="quiz-card">
+    <div class="quiz-num">문항 1</div>
+    <div class="quiz-q">같은 높이에서 공 A는 가만히 떨어뜨리고, 공 B는 수평 방향으로 던졌다.<br>공기 저항을 무시할 때 옳은 설명은?</div>
+    <div class="quiz-choices" id="q1">
+      <button class="quiz-choice" onclick="answerQ('q1',0,2)"><span class="qi">①</span> 공 A가 먼저 바닥에 닿는다.</button>
+      <button class="quiz-choice" onclick="answerQ('q1',1,2)"><span class="qi">②</span> 공 B가 먼저 바닥에 닿는다.</button>
+      <button class="quiz-choice" onclick="answerQ('q1',2,2)"><span class="qi">③</span> 두 공은 동시에 바닥에 닿는다.</button>
+      <button class="quiz-choice" onclick="answerQ('q1',3,2)"><span class="qi">④</span> 공 B는 수평으로 움직이므로 중력을 받지 않는다.</button>
+      <button class="quiz-choice" onclick="answerQ('q1',4,2)"><span class="qi">⑤</span> 공 A는 정지 상태에서 출발했으므로 중력을 받지 않는다.</button>
+    </div>
+    <div class="quiz-result" id="q1-result"></div>
+  </div>
+
+  <div class="quiz-card">
+    <div class="quiz-num">문항 2</div>
+    <div class="quiz-q">수평으로 던진 공이 날아가는 동안, 공기 저항을 무시할 때 공에 계속 작용하는 힘은?</div>
+    <div class="quiz-choices" id="q2">
+      <button class="quiz-choice" onclick="answerQ('q2',0,2)"><span class="qi">①</span> 수평 방향의 힘</button>
+      <button class="quiz-choice" onclick="answerQ('q2',1,2)"><span class="qi">②</span> 운동 방향의 힘</button>
+      <button class="quiz-choice" onclick="answerQ('q2',2,2)"><span class="qi">③</span> 연직 아래 방향의 중력</button>
+      <button class="quiz-choice" onclick="answerQ('q2',3,2)"><span class="qi">④</span> 수평 방향의 힘과 위쪽 방향의 힘</button>
+      <button class="quiz-choice" onclick="answerQ('q2',4,2)"><span class="qi">⑤</span> 힘이 작용하지 않는다</button>
+    </div>
+    <div class="quiz-result" id="q2-result"></div>
+  </div>
+
+  <div class="quiz-card">
+    <div class="quiz-num">문항 3</div>
+    <div class="quiz-q">공기 저항을 무시할 때, 무거운 쇠공과 가벼운 깃털을 같은 높이에서 동시에 떨어뜨렸을 때 옳은 것은?</div>
+    <div class="quiz-choices" id="q3">
+      <button class="quiz-choice" onclick="answerQ('q3',0,2)"><span class="qi">①</span> 쇠공이 더 큰 중력가속도로 낙하한다.</button>
+      <button class="quiz-choice" onclick="answerQ('q3',1,2)"><span class="qi">②</span> 깃털이 더 큰 중력가속도로 낙하한다.</button>
+      <button class="quiz-choice" onclick="answerQ('q3',2,2)"><span class="qi">③</span> 두 물체는 같은 중력가속도로 낙하하여 동시에 도착한다.</button>
+      <button class="quiz-choice" onclick="answerQ('q3',3,2)"><span class="qi">④</span> 무거운 물체일수록 중력을 더 많이 받으므로 항상 먼저 도착한다.</button>
+      <button class="quiz-choice" onclick="answerQ('q3',4,2)"><span class="qi">⑤</span> 질량이 클수록 낙하 속도가 느려진다.</button>
+    </div>
+    <div class="quiz-result" id="q3-result"></div>
+  </div>
+
+  <div class="quiz-card">
+    <div class="quiz-num">문항 4 — 서술형</div>
+    <div class="quiz-q">"수평으로 던진 공은 앞으로 가니까 떨어지는 데 시간이 더 걸린다"는 주장이 잘못된 이유를 <strong>운동의 독립성</strong>을 근거로 설명하시오.</div>
+    <textarea class="obs-note" id="essay-q4" style="min-height:110px" placeholder="연직 방향과 수평 방향 운동의 독립성을 활용하여 설명해보세요…"></textarea>
+    <div style="margin-top:12px;background:var(--green-light);border-left:3px solid var(--green);border-radius:0 var(--radius-sm) var(--radius-sm) 0;padding:10px 14px;font-size:13px;color:#0a5c39">
+      <strong>예시 답안</strong> — 수평 방향 운동과 연직 방향 운동은 서로 독립적으로 분석할 수 있다. 연직 방향에서 두 공은 모두 동일하게 중력의 영향을 받아 같은 가속도로 낙하하므로, 수평 방향의 이동 여부와 관계없이 동시에 바닥에 도달한다.
+    </div>
+  </div>
+
+  <!-- BOTTOM SHARE SECTION -->
+  <div style="background:#fff;border:1.5px solid #d4c4f8;border-radius:var(--radius);padding:28px;margin-top:32px;text-align:center;box-shadow:var(--shadow)">
+    <div style="font-size:22px;margin-bottom:10px">📌</div>
+    <div style="font-size:17px;font-weight:700;color:var(--navy);margin-bottom:8px">학습 기록을 패들렛에 공유하세요!</div>
+    <div style="font-size:14px;color:var(--text2);margin-bottom:20px;line-height:1.7">PDF로 저장한 뒤 패들렛에 업로드하면<br>선생님과 친구들이 나의 학습 기록을 확인할 수 있어요.</div>
+    <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
+      <button class="btn-pdf" style="font-size:15px;padding:13px 28px" onclick="openPdfModal()">📄 PDF 저장하기</button>
+      <a class="btn-padlet" style="font-size:15px;padding:13px 28px" href="https://padlet.com/isumin224/2-3nalubo2izk87c0c" target="_blank" onclick="showToast('패들렛으로 이동합니다!')">📌 패들렛 바로가기</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const sitChoices = {};
+let aiSit = 2;
+let aiFeedbackText = '';
+
+function showSit(n){
+  document.querySelectorAll('.sit-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.sit-tabs .sit-tab').forEach((t,i)=>t.classList.toggle('active',i===n-1));
+  document.getElementById('sit'+n).classList.add('active');
+}
+function sel(btn,sit,val){
+  btn.parentElement.querySelectorAll('.choice-btn').forEach(b=>b.classList.remove('selected'));
+  btn.classList.add('selected');
+  sitChoices[sit]=val;
+}
+function selectAiSit(n){
+  aiSit=n;
+  document.getElementById('ai-tab1').classList.toggle('active',n===1);
+  document.getElementById('ai-tab2').classList.toggle('active',n===2);
+}
+
+async function getAiFeedback(){
+  const answer=document.getElementById('ai-my-answer').value.trim();
+  if(!answer){alert('나의 예측과 이유를 먼저 작성해주세요!');return;}
+  const btn=document.getElementById('ai-btn');
+  btn.disabled=true; btn.textContent='분석 중…';
+  const panel=document.getElementById('ai-panel');
+  const content=document.getElementById('ai-content');
+  panel.classList.add('visible');
+  content.innerHTML='<div style="padding:20px 0;text-align:center;font-size:14px;color:var(--gray4)"><span class="spinner"></span>AI가 분석하고 있어요…</div>';
+  const sitDesc=aiSit===1
+    ?'상황: 공기 저항이 없을 때 무거운 쇠공과 가벼운 깃털을 같은 높이에서 동시에 떨어뜨리는 경우'
+    :'상황: 공기 저항이 없을 때 같은 높이에서 공 A는 가만히 떨어뜨리고, 공 B는 수평으로 던지는 경우';
+  const sys=`너는 고등학교 1학년 통합과학 교사야. 학생의 물체 운동 개념 설명을 읽고 오개념을 친절하게 진단해줘.
+조건:1.학생의 답을 무조건 틀렸다고 하지 말고 맞는 생각과 부족한 생각을 나누어 설명.2.오개념 유형 분류(무거운 물체가 먼저 떨어진다/수평 이동이 낙하 시간에 영향을 준다/운동 방향으로 힘이 계속 작용한다/속도와 힘 혼동/중력 방향 오해).3.정답을 바로 제시하지 말고 질문 2개와 힌트 2개로 스스로 수정 유도.4.고등학교 1학년 수준 표현.5.반드시 아래 JSON만 반환(마크다운 없이):
+{"good":"맞는 부분(없으면 null)","fix":"수정 필요(1~2문장)","type":"오개념 유형명","q1":"질문1","q2":"질문2","hint1":"힌트1","hint2":"힌트2","template":"수평으로 던진 물체도 연직 방향으로는 [빈칸]의 영향을 받기 때문에…"}`;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:sys,messages:[{role:'user',content:`${sitDesc}\n\n학생 답변:\n${answer}`}]})});
+    const data=await res.json();
+    const raw=data.content.map(i=>i.text||'').join('').replace(/```json|```/g,'').trim();
+    const fb=JSON.parse(raw);
+    aiFeedbackText=`[오개념 유형] ${fb.type}\n[맞는 부분] ${fb.good||'없음'}\n[수정 필요] ${fb.fix}\n[질문1] ${fb.q1}\n[질문2] ${fb.q2}\n[힌트1] ${fb.hint1}\n[힌트2] ${fb.hint2}\n[문장 틀] ${fb.template}`;
+    content.innerHTML=`
+      ${fb.good?`<div class="ai-sec"><div class="label-sm">👍 잘 이해한 부분</div><span class="tag-good">잘 이해함</span><div class="ai-body-text">${fb.good}</div></div>`:''}
+      <div class="ai-sec"><div class="label-sm">✏️ 수정이 필요한 부분</div><span class="tag-fix">수정 필요</span><div class="ai-body-text">${fb.fix}</div></div>
+      <div class="ai-sec"><div class="label-sm">🏷 오개념 유형</div><span class="tag-type">${fb.type}</span></div>
+      <div class="ai-sec"><div class="label-sm">❓ 다시 생각해볼 질문</div><div class="q-item">Q1. ${fb.q1}</div><div class="q-item">Q2. ${fb.q2}</div></div>
+      <div class="ai-sec"><div class="label-sm">💡 힌트</div><div class="hint-item">${fb.hint1}</div><div class="hint-item">${fb.hint2}</div></div>
+      <div class="ai-sec"><div class="label-sm">📝 다시 써볼 문장 틀</div><div class="sent-tmpl">${fb.template}</div></div>
+    `;
+  }catch(e){content.innerHTML='<div style="color:var(--red);font-size:14px;padding:12px">피드백을 불러오는 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.</div>';}
+  btn.disabled=false; btn.textContent='🤖 AI 피드백 받기';
+}
+
+const qMeta={
+  q1:{correct:2,exp:'두 공은 모두 연직 방향으로 중력의 영향을 받기 때문에, 같은 높이에서 동시에 출발하면 바닥에 동시에 도착합니다.'},
+  q2:{correct:2,exp:'공을 던진 뒤 손이 공에서 떨어지면 수평 방향의 힘은 사라집니다. 공에는 연직 아래 방향의 중력만 작용합니다.'},
+  q3:{correct:2,exp:'공기 저항을 무시하면 질량과 관계없이 모든 물체는 같은 중력가속도(g ≈ 9.8 m/s²)로 낙하하여 동시에 바닥에 도달합니다.'}
+};
+const quizAnswered={};
+function answerQ(id,chosen,correct){
+  if(quizAnswered[id])return;
+  quizAnswered[id]={chosen,correct};
+  const container=document.getElementById(id);
+  container.querySelectorAll('.quiz-choice').forEach(b=>b.disabled=true);
+  container.querySelectorAll('.quiz-choice')[correct].classList.add('correct');
+  if(chosen!==correct)container.querySelectorAll('.quiz-choice')[chosen].classList.add('wrong');
+  const res=document.getElementById(id+'-result');
+  res.innerHTML=(chosen===correct?'✅ 정답! ':'❌ 오답. ')+'<strong>해설:</strong> '+qMeta[id].exp;
+  res.className='quiz-result show '+(chosen===correct?'correct':'wrong');
+}
+
+/* ── PDF / MODAL / TOAST ── */
+function getStudentName(){
+  return document.getElementById('student-name').value.trim()||'학생';
+}
+function openPdfModal(){
+  const name=getStudentName();
+  const today=new Date();
+  const dateStr=`${today.getFullYear()}${String(today.getMonth()+1).padStart(2,'0')}${String(today.getDate()).padStart(2,'0')}`;
+  document.getElementById('pdf-filename').textContent=`물체의운동_${name}_${dateStr}.pdf`;
+  document.getElementById('pdf-modal').classList.add('open');
+}
+function closePdfModal(){
+  document.getElementById('pdf-modal').classList.remove('open');
+}
+function doPrint(){
+  const name=getStudentName();
+  const today=new Date();
+  const dateStr=`${today.getFullYear()}${String(today.getMonth()+1).padStart(2,'0')}${String(today.getDate()).padStart(2,'0')}`;
+  document.title=`물체의운동_${name}_${dateStr}`;
+  document.querySelectorAll('.sit-panel').forEach(p=>p.style.display='block');
+  closePdfModal();
+  setTimeout(()=>{
+    window.print();
+    document.querySelectorAll('.sit-panel').forEach((p,i)=>{p.style.display='';if(i===0)p.classList.add('active');});
+  },200);
+}
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+document.getElementById('pdf-modal').addEventListener('click',function(e){
+  if(e.target===this)closePdfModal();
+});
+</script>
+</body>
+</html>
